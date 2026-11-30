@@ -1,0 +1,411 @@
+// ============================================================================
+// CloudSkyLiteNoiseGen.compute
+// 100% Clean-Room Seamless 2D Cloud Texture & 2D-Packed 3D Detail Atlas Generator
+// Generates ~4 MB total 2D textures instead of ~180 MB 3D volume textures:
+//   Kernel 0: CSGenerate25DFormation2D  (1024x1024 RGBA8)
+//     R: 7-band flow-warped zero-crack Perlin connected cloud streets A [0.000..0.844]
+//     G: Smooth V11 cloud-top height variation [0.76..1.00]
+//     B: Cloud-base undulation [0.0..1.0]
+//     A: Phase-shifted advected cloud field B [0.000..0.844] (slow in-place morph)
+//   Kernel 1: CSGenerate25DDetail2D     (1024x1024 RGBA8 -> 8x8 Padded 3D Flipbook!)
+//     Packs a TRUE seamless 3D Worley+Curl volume (64 Z-slices, 96x96 inner + 16px
+//     periodic wrap-around border per 128x128 tile -> ZERO tile-edge or mip bleed,
+//     ZERO runtime Texture3D, 100% genuine 3D spherical cauliflower carving!)
+//     R: 4-band 3D Worley F1 cauliflower cavities (0 = solid core, 1 = carved crevice)
+//     G: 3-band medium 3D Worley F1 billows
+//     B: 2-band 3D Worley + Perlin domain-warp & HF envelope
+//     A: 3D Curl-Perlin + InvWorley wispy vapor filaments
+//   Kernel 2: CSGenerate25DHighClouds2D (1024x1024 RGBA8)
+//     R: Asymmetric Cirrus uncinus mare's-tail plumes + intersecting silk fibers
+//     G: Connected cotton-raft Altocumulus billows
+//     B: Altostratus undulatus rollers
+//     A: Macro synoptic jet-stream cloud mask
+// ============================================================================
+
+#pragma kernel CSGenerate25DFormation2D
+#pragma kernel CSGenerate25DDetail2D
+#pragma kernel CSGenerate25DHighClouds2D
+
+RWStructuredBuffer<uint> _OutPixels;
+uint _Width;
+uint _Height;
+uint _Seed;
+
+uint PackRGBA8(float4 c)
+{
+    uint4 u = (uint4)round(saturate(c) * 255.0);
+    return u.x | (u.y << 8) | (u.z << 16) | (u.w << 24);
+}
+
+int3 Wrap3(int3 p, int3 period)
+{
+    uint3 up = uint3(p + period * 128);
+    uint3 uper = uint3(max(period, 1));
+    return int3(up % uper);
+}
+
+uint3 PCG3D(uint3 v)
+{
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    return v;
+}
+
+float3 Hash33(int3 cell, uint seed)
+{
+    uint3 u = uint3(cell + 4096)
+            ^ (seed * uint3(747796405u, 2891336453u, 277803737u) + uint3(2891336453u, 277803737u, 747796405u));
+    uint3 h = PCG3D(u);
+    return float3(h >> 8u) * (1.0 / 16777215.0);
+}
+
+float Remap(float v, float l0, float h0, float l1, float h1)
+{
+    return l1 + (v - l0) / max(h0 - l0, 1e-5) * (h1 - l1);
+}
+
+float PeriodicPerlin3D(float3 uvw, int3 period, uint seed)
+{
+    float3 p = uvw * float3(period);
+    int3 i0 = int3(floor(p));
+    float3 f = p - float3(i0);
+    float3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+
+    float3 g000 = normalize(Hash33(Wrap3(i0 + int3(0, 0, 0), period), seed) * 2.0 - 1.0 + 1e-5);
+    float3 g100 = normalize(Hash33(Wrap3(i0 + int3(1, 0, 0), period), seed) * 2.0 - 1.0 + 1e-5);
+    float3 g010 = normalize(Hash33(Wrap3(i0 + int3(0, 1, 0), period), seed) * 2.0 - 1.0 + 1e-5);
+    float3 g110 = normalize(Hash33(Wrap3(i0 + int3(1, 1, 0), period), seed) * 2.0 - 1.0 + 1e-5);
+    float3 g001 = normalize(Hash33(Wrap3(i0 + int3(0, 0, 1), period), seed) * 2.0 - 1.0 + 1e-5);
+    float3 g101 = normalize(Hash33(Wrap3(i0 + int3(1, 0, 1), period), seed) * 2.0 - 1.0 + 1e-5);
+    float3 g011 = normalize(Hash33(Wrap3(i0 + int3(0, 1, 1), period), seed) * 2.0 - 1.0 + 1e-5);
+    float3 g111 = normalize(Hash33(Wrap3(i0 + int3(1, 1, 1), period), seed) * 2.0 - 1.0 + 1e-5);
+
+    float nx00 = lerp(dot(g000, f - float3(0, 0, 0)), dot(g100, f - float3(1, 0, 0)), u.x);
+    float nx10 = lerp(dot(g010, f - float3(0, 1, 0)), dot(g110, f - float3(1, 1, 0)), u.x);
+    float nx01 = lerp(dot(g001, f - float3(0, 0, 1)), dot(g101, f - float3(1, 0, 1)), u.x);
+    float nx11 = lerp(dot(g011, f - float3(0, 1, 1)), dot(g111, f - float3(1, 1, 1)), u.x);
+    return lerp(lerp(nx00, nx10, u.y), lerp(nx01, nx11, u.y), u.z);
+}
+
+float PeriodicPerlinFBM2D(float2 uv, float zSlice, int2 basePeriod, int octaves, uint seed, float persistence)
+{
+    float sum = 0.0;
+    float amp = 0.5;
+    float norm = 0.0;
+    int2 p = basePeriod;
+    [loop]
+    for (int i = 0; i < octaves; ++i)
+    {
+        sum += PeriodicPerlin3D(float3(uv, zSlice), int3(p.x, p.y, 2), seed + (uint)(i * 37)) * amp;
+        norm += amp;
+        amp *= persistence;
+        p *= 2;
+    }
+    return saturate((sum / max(norm, 1e-5)) * 0.95 + 0.5);
+}
+
+float PeriodicPerlinFBM3D(float3 uvw, int3 basePeriod, int octaves, uint seed, float persistence)
+{
+    float sum = 0.0;
+    float amp = 0.5;
+    float norm = 0.0;
+    int3 p = basePeriod;
+    [loop]
+    for (int i = 0; i < octaves; ++i)
+    {
+        sum += PeriodicPerlin3D(uvw, p, seed + (uint)(i * 37)) * amp;
+        norm += amp;
+        amp *= persistence;
+        p *= 2;
+    }
+    return saturate((sum / max(norm, 1e-5)) * 0.95 + 0.5);
+}
+
+float PeriodicWorley3D(float3 uvw, int3 period, uint seed)
+{
+    float3 p = uvw * float3(period);
+    int3 i0 = int3(floor(p));
+    float minD2 = 100.0;
+    [loop]
+    for (int dz = -1; dz <= 1; ++dz)
+    {
+        [unroll]
+        for (int dy = -1; dy <= 1; ++dy)
+        {
+            [unroll]
+            for (int dx = -1; dx <= 1; ++dx)
+            {
+                int3 nc = i0 + int3(dx, dy, dz);
+                int3 wc = Wrap3(nc, period);
+                float3 feat = float3(nc) + (0.08 + 0.84 * Hash33(wc, seed));
+                float3 diff = feat - p;
+                minD2 = min(minD2, dot(diff, diff));
+            }
+        }
+    }
+    return saturate(sqrt(minD2));
+}
+
+float3 PeriodicCurl3D(float3 uvw, int p, uint seed)
+{
+    const float eps = 1.0 / 128.0;
+    int3 per = int3(p, p, p);
+    float3 ex = float3(eps, 0.0, 0.0);
+    float3 ey = float3(0.0, eps, 0.0);
+    float3 ez = float3(0.0, 0.0, eps);
+
+    float pz_py = PeriodicPerlin3D(uvw + ey, per, seed + 109u) - PeriodicPerlin3D(uvw - ey, per, seed + 109u);
+    float py_pz = PeriodicPerlin3D(uvw + ez, per, seed + 61u)  - PeriodicPerlin3D(uvw - ez, per, seed + 61u);
+    float px_pz = PeriodicPerlin3D(uvw + ez, per, seed + 13u)  - PeriodicPerlin3D(uvw - ez, per, seed + 13u);
+    float pz_px = PeriodicPerlin3D(uvw + ex, per, seed + 109u) - PeriodicPerlin3D(uvw - ex, per, seed + 109u);
+    float py_px = PeriodicPerlin3D(uvw + ex, per, seed + 61u)  - PeriodicPerlin3D(uvw - ex, per, seed + 61u);
+    float px_py = PeriodicPerlin3D(uvw + ey, per, seed + 13u)  - PeriodicPerlin3D(uvw - ey, per, seed + 13u);
+
+    float norm = 1.0 / (2.0 * eps * max((float)p, 1.0) * 2.5);
+    return float3(pz_py - py_pz, px_pz - pz_px, py_px - px_py) * norm;
+}
+
+float2 PeriodicCurl2D(float2 uv, int period, uint seed)
+{
+    const float eps = 0.002;
+    float nY1 = PeriodicPerlin3D(float3(uv + float2(0.0, eps), 0.37), int3(period, period, 2), seed);
+    float nY0 = PeriodicPerlin3D(float3(uv - float2(0.0, eps), 0.37), int3(period, period, 2), seed);
+    float nX1 = PeriodicPerlin3D(float3(uv + float2(eps, 0.0), 0.37), int3(period, period, 2), seed);
+    float nX0 = PeriodicPerlin3D(float3(uv - float2(eps, 0.0), 0.37), int3(period, period, 2), seed);
+    return float2((nY1 - nY0) / (2.0 * eps), -(nX1 - nX0) / (2.0 * eps));
+}
+
+float EvalFormationField(float2 uv, float zPhase, uint seed, out float n2Out, out float n4Out)
+{
+    float3 advA = float3(uv.x + zPhase, uv.y + zPhase, zPhase);
+    float3 advB = float3(uv.x + zPhase, uv.y - zPhase, zPhase);
+
+    float3 w1 = float3(
+        PeriodicPerlin3D(advA, int3(2, 2, 2), seed + 13u),
+        PeriodicPerlin3D(advA, int3(2, 2, 2), seed + 61u),
+        PeriodicPerlin3D(advA, int3(2, 2, 2), seed + 109u));
+    float3 w2 = float3(
+        PeriodicPerlin3D(advA + float3(w1.xy * 0.08, 0.0), int3(5, 5, 2), seed + 122u),
+        PeriodicPerlin3D(advA + float3(w1.xy * 0.08, 0.0), int3(5, 5, 2), seed + 170u),
+        PeriodicPerlin3D(advA + float3(w1.xy * 0.08, 0.0), int3(5, 5, 2), seed + 218u));
+
+    float3 uvwA = advA + float3(w1.xy * 0.105 + w2.xy * 0.036, w2.z * 0.016);
+    float3 uvwB = advB + float3(w1.x * 0.075 - w2.y * 0.030, w1.y * 0.075 + w2.x * 0.030, w2.z * 0.014);
+
+    float n2  = PeriodicPerlin3D(uvwA, int3(2,  2,  2), seed + 211u);
+    float n4  = PeriodicPerlin3D(uvwA, int3(4,  4,  2), seed + 241u) * 0.72
+              + PeriodicPerlin3D(uvwB, int3(4,  4,  2), seed + 601u) * 0.28;
+    float n7  = PeriodicPerlin3D(uvwA, int3(7,  7,  3), seed + 281u) * 0.62
+              + PeriodicPerlin3D(uvwB, int3(7,  7,  3), seed + 641u) * 0.38;
+    float n12 = PeriodicPerlin3D(uvwA, int3(12, 12, 4), seed + 331u) * 0.56
+              + PeriodicPerlin3D(uvwB, int3(12, 12, 4), seed + 683u) * 0.44;
+    float n21 = PeriodicPerlin3D(uvwA, int3(21, 21, 5), seed + 389u) * 0.52
+              + PeriodicPerlin3D(uvwB, int3(21, 21, 5), seed + 727u) * 0.48;
+    float n36 = PeriodicPerlin3D(uvwA, int3(36, 36, 6), seed + 449u) * 0.50
+              + PeriodicPerlin3D(uvwB, int3(36, 36, 6), seed + 769u) * 0.50;
+    float n56 = PeriodicPerlin3D(uvwA, int3(56, 56, 8), seed + 503u);
+
+    n2Out = n2;
+    n4Out = n4;
+
+    float fbm = n2 * 0.46 + n4 * 0.78 + n7 * 1.05 + n12 * 0.72 + n21 * 0.50 + n36 * 0.32 + n56 * 0.16;
+    float street = 1.0 + 0.18 * (n2 * 0.65 + n4 * 0.35);
+    float raw = saturate((0.495 + fbm * 0.62) * street);
+    float peakTail = pow(max(raw - 0.54, 0.0), 1.38) * 0.68;
+    float shaped = pow(max(raw, 1e-5), 1.36) * 0.82 + peakTail;
+    return clamp(shaped, 0.0, 0.844);
+}
+
+// ============================================================================
+// Kernel 0: 2D Cloud Formation (1024x1024 RGBA8)
+// ============================================================================
+[numthreads(8, 8, 1)]
+void CSGenerate25DFormation2D(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Width || id.y >= _Height)
+        return;
+
+    float2 uv = (float2(id.xy) + 0.5) / float2(_Width, _Height);
+    float n2A, n4A, n2B, n4B;
+    float formA = EvalFormationField(uv, 0.25, _Seed, n2A, n4A);
+    float formB = EvalFormationField(uv, 0.75, _Seed, n2B, n4B);
+
+    // Smooth V11 top-height variation [0.76..1.00] keeps bridges connected without stair-steps
+    float hField = n2A * 0.45 + n4A * 0.55;
+    float topHeight = saturate(Remap(hField, -0.45, 0.48, 0.76, 1.00));
+
+    float baseFbm = PeriodicPerlinFBM2D(uv, 0.31, int2(2, 2), 3, _Seed + 409u, 0.48);
+    float basePull = saturate(0.48 + (baseFbm - 0.50) * 0.92);
+
+    _OutPixels[id.y * _Width + id.x] = PackRGBA8(float4(formA, topHeight, basePull, formB));
+}
+
+// ============================================================================
+// Kernel 1: 2D-Packed Seamless 3D Cauliflower Volume Flipbook (8x8 Z-Slices!)
+//   Layout inside _Width x _Height (e.g. 1024x1024):
+//   - 8 x 8 = 64 periodic Z slices
+//   - Each tile is (tileSize = _Width / 8) -> 128x128 at 1024
+//   - Gutter border pad = tileSize / 8 -> 16px on all 4 sides, inner = 6/8 * tileSize -> 96x96
+//   - Eliminates 100% of tile-edge seams up to Mip 3 while storing a true 96x96x64 3D volume in a 2D PNG!
+// ============================================================================
+[numthreads(8, 8, 1)]
+void CSGenerate25DDetail2D(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Width || id.y >= _Height)
+        return;
+
+    uint tileSize = max(_Width >> 3u, 8u);
+    uint pad = max(tileSize >> 3u, 1u);
+    uint innerSize = max(tileSize - (pad << 1u), 4u);
+
+    uint tx = id.x / tileSize;
+    uint ty = id.y / tileSize;
+    uint zIdx = (ty * 8u + tx) & 63u;
+
+    int lx = (int)(id.x % tileSize) - (int)pad;
+    int ly = (int)(id.y % tileSize) - (int)pad;
+
+    float3 uvw = float3(
+        ((float)lx + 0.5) / (float)innerSize,
+        ((float)ly + 0.5) / (float)innerSize,
+        ((float)zIdx + 0.5) / 64.0);
+
+    float3 curlLo = PeriodicCurl3D(uvw, 2, _Seed + 811u) * 0.70
+                  + PeriodicCurl3D(uvw, 4, _Seed + 853u) * 0.30;
+    float3 uvwW = uvw + curlLo * 0.016;
+
+    // R: 4-band true-3D spherical Worley F1 cauliflower cavities (k = 2, 4, 8, 14)
+    float w2r  = PeriodicWorley3D(uvwW, int3(2,  2,  2),  _Seed + 17u);
+    float w4r  = PeriodicWorley3D(uvwW, int3(4,  4,  4),  _Seed + 53u);
+    float w8r  = PeriodicWorley3D(uvwW, int3(8,  8,  8),  _Seed + 97u);
+    float w14r = PeriodicWorley3D(uvwW, int3(14, 14, 14), _Seed + 137u);
+    float rawR = w2r * 0.27 + w4r * 0.34 + w8r * 0.26 + w14r * 0.13;
+    float cR = saturate(0.520 + (rawR - 0.540) * 1.42);
+
+    // G: 3-band medium 3D Worley F1 billows (k = 2, 3, 6)
+    float w2g = PeriodicWorley3D(uvwW, int3(2, 2, 2), _Seed + 211u);
+    float w3g = PeriodicWorley3D(uvwW, int3(3, 3, 3), _Seed + 257u);
+    float w6g = PeriodicWorley3D(uvwW, int3(6, 6, 6), _Seed + 293u);
+    float rawG = w2g * 0.32 + w3g * 0.44 + w6g * 0.24;
+    float cG = saturate(0.505 + (rawG - 0.574) * 1.32);
+
+    // B: 2-band 3D Worley + Perlin domain-warp & HF envelope (k = 2, 4)
+    float w2b  = PeriodicWorley3D(uvwW, int3(2, 2, 2), _Seed + 349u);
+    float w4b  = PeriodicWorley3D(uvwW, int3(4, 4, 4), _Seed + 389u);
+    float per2 = PeriodicPerlin3D(uvwW, int3(2, 2, 2), _Seed + 431u) * 0.5 + 0.5;
+    float rawB = w2b * 0.56 + w4b * 0.28 + per2 * 0.16;
+    float cB = saturate(0.490 + (rawB - 0.669) * 1.28);
+
+    // A: 3D Curl-Perlin + InvWorley wispy filaments (1 = vapor wisp, 0 = void)
+    float3 uvwCurly = uvw + curlLo * 0.088;
+    float aPer = PeriodicPerlinFBM3D(uvwCurly, int3(4, 4, 4), 3, _Seed + 701u, 0.50);
+    float aInvW = 1.0 - PeriodicWorley3D(uvwCurly, int3(4, 4, 4), _Seed + 739u);
+    float cA = saturate(Remap(aPer * 0.72 + aInvW * 0.28, 0.18, 0.86, 0.0, 1.0));
+
+    _OutPixels[id.y * _Width + id.x] = PackRGBA8(float4(cR, cG, cB, cA));
+}
+
+// ============================================================================
+// Kernel 2: 2D High Clouds Atlas (1024x1024 RGBA8)
+// ============================================================================
+float PeriodicUncinus2D(float2 uv, int2 period, uint seed)
+{
+    float2 p = uv * float2(period);
+    int2 i0 = int2(floor(p));
+    int3 per3 = int3(max(period.x, 1), max(period.y, 1), 1);
+    float accum = 0.0;
+
+    [loop]
+    for (int dy = -2; dy <= 2; ++dy)
+    {
+        [loop]
+        for (int dx = -2; dx <= 2; ++dx)
+        {
+            int2 nc = i0 + int2(dx, dy);
+            int3 wc = Wrap3(int3(nc.x, nc.y, 0), per3);
+            float3 h1 = Hash33(wc, seed);
+            float3 h2 = Hash33(wc, seed + 9377u);
+            float weight = smoothstep(0.24, 0.88, h1.z);
+            if (weight <= 0.005)
+                continue;
+
+            float2 headPos = float2(nc) + (0.16 + 0.68 * h1.xy);
+            float2 rel = p - headPos;
+            if (dot(rel, rel) > 5.8)
+                continue;
+
+            float yaw = (h2.x - 0.5) * 1.18;
+            float sY, cY;
+            sincos(yaw, sY, cY);
+            float uCross = rel.x * cY - rel.y * sY;
+            float uAlong = rel.x * sY + rel.y * cY;
+            float tailLen = lerp(1.05, 2.25, h2.y);
+            if (uAlong < -0.32 || uAlong > tailLen)
+                continue;
+
+            float headBlob = exp(-(uCross * uCross * 18.0 + uAlong * uAlong * 22.0)) * 0.95;
+            float tAlong = max(uAlong, 0.0) / tailLen;
+            float hookSign = (h2.z > 0.45) ? 1.0 : -1.0;
+            float hookCurve = hookSign * lerp(0.18, 0.52, h1.x) * (tAlong * tAlong) * tailLen;
+            float fanWidth = lerp(0.11, 0.44, pow(tAlong, 0.75));
+            float localCross = (uCross - hookCurve) / max(fanWidth, 0.05);
+            float crossEnv = exp(-localCross * localCross * 1.65);
+
+            float strandA = 1.0 - abs(frac(localCross * 1.85 + h1.y * 3.7) * 2.0 - 1.0);
+            float strandB = 1.0 - abs(frac(localCross * 4.30 + tAlong * 0.35 + h2.y * 5.1) * 2.0 - 1.0);
+            float hairs = pow(saturate(strandA), 1.7) * 0.58 + pow(saturate(strandB), 2.4) * 0.42;
+            float tailProf = smoothstep(-0.18, 0.08, uAlong) * exp(-tAlong * lerp(1.65, 2.85, h1.y)) * (1.0 - tAlong * tAlong);
+            float plume = max(headBlob * 0.82, crossEnv * tailProf * (0.28 + 0.86 * hairs));
+            accum = 1.0 - (1.0 - accum) * (1.0 - saturate(plume * weight));
+        }
+    }
+    return saturate(accum);
+}
+
+[numthreads(8, 8, 1)]
+void CSGenerate25DHighClouds2D(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Width || id.y >= _Height)
+        return;
+
+    float2 uv = (float2(id.xy) + 0.5) / float2(_Width, _Height);
+
+    // R: Cirrus uncinus mare's-tails + intersecting fine ice wisps
+    float2 curlR = PeriodicCurl2D(uv, 2, _Seed + 4019u) * 0.012 + PeriodicCurl2D(uv, 4, _Seed + 4057u) * 0.003;
+    float2 uvSilk = frac(uv + curlR);
+    float unc1 = PeriodicUncinus2D(uvSilk, int2(5, 4), _Seed + 4111u);
+    float unc2 = PeriodicUncinus2D(frac(uvSilk + float2(0.37, 0.61)), int2(9, 7), _Seed + 4159u);
+    float fineWisps = 1.0 - abs(PeriodicPerlin3D(float3(uvSilk, 0.83), int3(48, 6, 1), _Seed + 4307u));
+    float hcR = saturate(smoothstep(0.05, 0.88, max(unc1 * 0.88 + unc2 * 0.45, pow(saturate(fineWisps), 2.2) * (0.35 + 0.65 * unc1))));
+
+    // G: Connected cotton-raft Altocumulus billows
+    float2 curlAc = PeriodicCurl2D(uv, 2, _Seed + 4339u) * 0.014 + PeriodicCurl2D(uv, 5, _Seed + 4373u) * 0.004;
+    float2 acUV = frac(uv + curlAc);
+    float raft1 = PeriodicPerlinFBM2D(acUV, 0.47, int2(2, 2), 4, _Seed + 4421u, 0.54);
+    float raft2 = PeriodicPerlinFBM2D(frac(acUV + float2(0.41, 0.23)), 0.19, int2(3, 2), 3, _Seed + 4441u, 0.52);
+    float raftField = saturate(raft1 * 0.64 + raft2 * 0.36);
+    float raftEnv = smoothstep(0.28, 0.56, raftField);
+    float pB1 = PeriodicPerlin3D(float3(acUV, 0.31), int3(7, 9, 1), _Seed + 4463u);
+    float pB2 = PeriodicPerlin3D(float3(acUV, 0.57), int3(14, 18, 1), _Seed + 4493u);
+    float pB3 = PeriodicPerlin3D(float3(acUV, 0.71), int3(28, 34, 1), _Seed + 4523u);
+    float d1 = saturate(1.04 - sqrt(pB1 * pB1 * 3.2 + 0.035));
+    float d2 = saturate(1.04 - sqrt(pB2 * pB2 * 3.2 + 0.035));
+    float d3 = saturate(1.04 - sqrt(pB3 * pB3 * 3.0 + 0.040));
+    float fbmSmooth = PeriodicPerlinFBM2D(acUV, 0.61, int2(5, 7), 4, _Seed + 4447u, 0.55);
+    float undul = fbmSmooth * 0.38 + d1 * 0.28 + d2 * 0.20 + d3 * 0.14;
+    float hcG = saturate(raftEnv * smoothstep(0.36, 0.78, undul));
+
+    // B: Altostratus undulatus rollers
+    float2 asUV = frac(uv + PeriodicCurl2D(uv, 3, _Seed + 4637u) * 0.024);
+    float asBroad = PeriodicPerlinFBM2D(asUV, 0.52, int2(3, 2), 4, _Seed + 4703u, 0.55);
+    float asStreak = PeriodicPerlinFBM2D(asUV, 0.89, int2(24, 5), 3, _Seed + 4787u, 0.52);
+    float hcB = clamp(0.10 + 0.88 * smoothstep(0.15, 0.85, asBroad * 0.68 + asStreak * 0.32), 0.10, 0.98);
+
+    // A: Macro synoptic jet-stream cloud mask
+    float2 mUV = frac(uv + PeriodicCurl2D(uv, 2, _Seed + 4831u) * 0.025);
+    float hcA = saturate(smoothstep(0.18, 0.82, PeriodicPerlinFBM2D(mUV, 0.37, int2(2, 1), 4, _Seed + 4933u, 0.54)));
+
+    _OutPixels[id.y * _Width + id.x] = PackRGBA8(float4(hcR, hcG, hcB, hcA));
+}

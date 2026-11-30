@@ -1,0 +1,196 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 03_CrimsonAfterglow
+  m_Shader: {fileID: 4800000, guid: 2fc4997127831644681109b0fdd86c57, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _CLOUDSKY25D_HIGH_CLOUDS
+  - _CLOUDSKY25D_STARS
+  - _CLOUDSKY25D_TONEMAP
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Cloud25DDetailTex:
+        m_Texture: {fileID: 2800000, guid: 011c6cd83abddf34f9dbad7c788fb5d4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Cloud25DFormTex:
+        m_Texture: {fileID: 2800000, guid: 71ec4ec5902238247bfa438272372f73, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Cloud25DPaintTex:
+        m_Texture: {fileID: 2800000, guid: 80c67de2a83837a4bb14dfdba0ed664c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Cloud25DProfileTex:
+        m_Texture: {fileID: 2800000, guid: 5b82053f4a138ce48988b35846bb44ea, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HighCloud2DTex:
+        m_Texture: {fileID: 2800000, guid: 05415deee391c2d428615efb1e521702, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MoonAlbedoTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ObservedGalaxyTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RealStarData:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Sky24hAtlasTex:
+        m_Texture: {fileID: 2800000, guid: f359636aa1ee5a544847a32446606591, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpectralMultiScatteringLUT:
+        m_Texture: {fileID: 2800000, guid: 0ebebeb6adfe08b48aba0584b1fc2126, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpectralTransmittanceLUT:
+        m_Texture: {fileID: 2800000, guid: 4920370674b963841a7a59f588134403, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AerialPerspective: 1.05
+    - _AerosolDensity: 1
+    - _AirDensity: 1
+    - _AirglowIntensity: 0.002
+    - _AmbientIntensity: 0.8
+    - _AtmosphereAltitude: 200
+    - _AuroraBase: 105000
+    - _AuroraColorLayers: 0.55
+    - _AuroraCurl: 0.72
+    - _AuroraDetail: 0.72
+    - _AuroraDistance: 195000
+    - _AuroraEnabled: 0
+    - _AuroraFeature: 1
+    - _AuroraGlow: 0.35
+    - _AuroraHeading: 0
+    - _AuroraHeight: 125000
+    - _AuroraIntensity: 0.55
+    - _AuroraLayers: 2
+    - _AuroraSamples: 36
+    - _AuroraScale: 150000
+    - _AuroraSeed: 27
+    - _AuroraSpeed: 0.35
+    - _AuroraWidth: 2200
+    - _AutoCycleSpeed: 0
+    - _AutoOppositeMoon: 1
+    - _BackdropTranslucency: 0.55
+    - _BackwardScattering: 0.22
+    - _BillowPlumpness: 0.12
+    - _CloudBase: 680
+    - _CloudCoverage: 3.8
+    - _CloudExtinction: 1.85
+    - _CloudPaintFeather: 0.72
+    - _CloudPaintFollowWind: 0
+    - _CloudPaintProjection: 0
+    - _CloudScale: 12000
+    - _CloudSteps: 20
+    - _CloudThickness: 1080
+    - _CloudTime: -1
+    - _DetailScale: 1180
+    - _DetailStrength: 1.22
+    - _DetailVerticalShift: 0.65
+    - _ErosionPower: 3
+    - _EvolutionSpeed: 0.65
+    - _Exposure: 0.98
+    - _ForwardScattering: 0.72
+    - _GalaxyContrast: 1.05
+    - _GalaxyEnabled: 1
+    - _GalaxyIntensity: 1
+    - _GalaxySaturation: 0.85
+    - _HeightShear: 0.16
+    - _HighCloudAltitude: 8200
+    - _HighCloudCoverage: 0.56
+    - _HighCloudHorizonFade: 0.35
+    - _HighCloudLightResponse: 1.3
+    - _HighCloudOpacity: 0.3
+    - _HighCloudRotation: 25
+    - _HighCloudScale: 22000
+    - _HighCloudStyle: 0
+    - _HighCloudWindSpeed: 28
+    - _HighClouds: 1
+    - _LunarCoronaStrength: 0.65
+    - _MaxCloudDistance: 50000
+    - _MirrorQuality: 0.5
+    - _MoonAngularRadius: 0.65
+    - _MoonCloudIntensity: 1.65
+    - _MoonDiskIntensity: 10
+    - _MoonEnabled: 1
+    - _MoonIntensity: 0.068
+    - _MoonRotation: 0
+    - _MultipleScattering: 0.58
+    - _OzoneDensity: 1
+    - _PhiFwdIntensity: 0.62
+    - _RainbowEnabled: 0
+    - _RainbowIntensity: 0.55
+    - _RainbowWidth: 1
+    - _SecondaryRainbowIntensity: 0.22
+    - _SkyBlueShadowTint: 0.34
+    - _SoftRimWidth: 0.2
+    - _StarCloudIntensity: 1.15
+    - _StarDensity: 1
+    - _StarFeature: 1
+    - _StarIntensity: 1.15
+    - _StarLimitMagnitude: 6.5
+    - _StarScintillation: 0.18
+    - _StarSeed: 731
+    - _StarSize: 0.024
+    - _StarSource: 0
+    - _StarsAutoVisibility: 1
+    - _StarsEnabled: 1
+    - _SunAngularRadius: 0.27
+    - _SunAzimuthOffset: 0
+    - _SunCloudIntensity: 1.25
+    - _SunControlMode: 1
+    - _SunIntensity: 14
+    - _SunLatitudeTilt: 28
+    - _TimeOfDay: 18.01
+    - _ToneMap: 1
+    - _TwilightAutoExposure: 0.82
+    - _TwilightBlueClarity: 0.32
+    - _UseCloudPaint: 0
+    m_Colors:
+    - _AirglowColor: {r: 0.22, g: 0.42, b: 0.44, a: 1}
+    - _AtmosphereParams: {r: 0.8, g: 0.972, b: 1, a: 0}
+    - _AuroraLowerColor: {r: 0.12, g: 1, b: 0.42, a: 1}
+    - _AuroraMiddleColor: {r: 0.08, g: 0.82, b: 0.75, a: 1}
+    - _AuroraUpperColor: {r: 0.68, g: 0.16, b: 0.45, a: 1}
+    - _CloudPaintParams: {r: 0, g: 0, b: 110000, a: 1}
+    - _CloudSeedOffset: {r: 0, g: 0, b: 0, a: 0}
+    - _CloudTint: {r: 0.97999996, g: 0.98999995, b: 1, a: 1}
+    - _GroundColor: {r: 0.11999995, g: 0.13999996, b: 0.15999997, a: 1}
+    - _HighCloudTint: {r: 1, g: 1, b: 1, a: 1}
+    - _MoonColor: {r: 0.86, g: 0.92, b: 1, a: 1}
+    - _MoonDirection: {r: -0.45, g: 0.5, b: -0.74, a: 0}
+    - _RainbowPose: {r: 0, g: 0, b: 0, a: 360}
+    - _StarRotation: {r: 0, g: 0, b: 0, a: 0}
+    - _SunColor: {r: 1, g: 0.98, b: 0.94, a: 1}
+    - _SunDirection: {r: -0.99999654, g: -0.002311697, b: 0.0012291512, a: 0}
+    - _Wind: {r: 0.8, g: 0.6, b: 16, a: 0}
+    - _WorldToEquatorial0: {r: 0, g: 0, b: 1, a: 0}
+    - _WorldToEquatorial1: {r: 1, g: 0, b: 0, a: 0}
+    - _WorldToEquatorial2: {r: 0, g: 1, b: 0, a: 0}
+  m_BuildTextureStacks: []

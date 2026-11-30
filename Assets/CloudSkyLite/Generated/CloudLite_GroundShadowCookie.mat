@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: CloudLite_GroundShadowCookie
+  m_Shader: {fileID: 4800000, guid: c8430569a102baa4ab8adab3fb071711, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Cloud25DFormTex:
+        m_Texture: {fileID: 2800000, guid: 71ec4ec5902238247bfa438272372f73, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CloudCoverage: 3.8
+    - _CloudScale: 12000
+    - _CloudTime: -1
+    - _EvolutionSpeed: 0.65
+    - _ShadowSoftness: 0.18
+    - _ShadowStrength: 0.56
+    - _ShadowTileScale: 1
+    - _SunShadowFade: 1
+    m_Colors:
+    - _CloudSeedOffset: {r: 0, g: 0, b: 0, a: 0}
+    - _Wind: {r: 0.8, g: 0.6, b: 16, a: 0}
+  m_BuildTextureStacks: []
