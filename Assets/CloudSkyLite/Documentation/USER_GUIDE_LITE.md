@@ -1,4 +1,13 @@
-# CloudSkyLite v1.0.0 使用指南（地面视角 · 24h 日夜交替 · VRChat 零脚本）
+# CloudSkyLite v1.0.1 使用指南（地面视角 · 24h 日夜交替 · VRChat 零脚本）
+
+**[v1.0.1 · 独立设置雨量和雪量](https://github.com/chris0214/CloudSkyLite/releases/tag/v1.0.1)**
+
+在 CloudSkyLite Studio 的主云层开启「独立设置雨雪量」，即可在实时天空材质上分别调节雨量和雪量。
+
+保留旧材质的天气行为。使用静态烘焙天空时，雨雪控制器无法从天空实时读取这两个数值。
+
+由龙娘ChatGPT6.3Astra 协助DEBUG~爱你喵
+
 
 > **开源协议**：MIT License  
 > **适用环境**：Unity `2022.3.22f1` · Built-in Render Pipeline (BIRP) · **Linear 线性色彩空间** · PC Direct3D 11 (`SM 5.0`)（支持一键烘焙 Quest 通用静态 HDR 天空盒）  
@@ -8,7 +17,7 @@
 
 ## 一、安装与快速上手
 
-1. **导入工程**：将 `CloudSkyLite-BIRP-PC-v1.0.0.unitypackage` 拖入 Unity 工程（或将纯净源码包中的 `Assets/CloudSkyLite` 拖入工程 `Assets/` 目录）。
+1. **导入工程**：将 `CloudSkyLite-BIRP-PC-v1.0.1.unitypackage` 拖入 Unity 工程（或将纯净源码包中的 `Assets/CloudSkyLite` 拖入工程 `Assets/` 目录）。
 2. **确认色彩空间**：推荐使用 **Linear 线性色彩空间**（如工程为 Gamma，Studio 顶部会自动提示并提供一键切换按钮）。
 3. **打开工作台**：在 Unity 顶部菜单点击 **`Tools -> CloudSkyLite -> CloudSkyLite Studio`**。
 4. **中 / 日 / EN 实时切换与搜索**：

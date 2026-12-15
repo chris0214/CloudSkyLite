@@ -1087,7 +1087,7 @@ namespace CloudSkyLite.Editor
         {
             string savePath = EditorUtility.SaveFilePanel(
                 CloudSkyLiteLoc.Tr("导出 CloudSkyLite 纯净发布包", "CloudSkyLite パッケージ書き出し", "Export Clean CloudSkyLite Package"),
-                "", "CloudSkyLite-BIRP-PC-v1.0.0.unitypackage", "unitypackage");
+                "", "CloudSkyLite-BIRP-PC-v1.0.1.unitypackage", "unitypackage");
             if (string.IsNullOrEmpty(savePath))
                 return;
             ExportCleanUnityPackage(savePath);

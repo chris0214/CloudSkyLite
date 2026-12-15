@@ -791,7 +791,7 @@ namespace CloudSkyLite.Editor
         // =====================================================================
         private void DrawPrimaryCloudsCard()
         {
-            if (!MatchesSearch("云 主云 积云 厚度 云底 步数 花菜 风速 镜子 cloud cumulus base thickness steps wind mirror"))
+            if (!MatchesSearch("云 主云 积云 厚度 云底 步数 花菜 风速 镜子 雨量 雪量 雨雪 降雪量 cloud cumulus base thickness steps wind mirror rain snow"))
                 return;
 
             bool open = HasSearch || foldPrimaryClouds;
@@ -805,6 +805,12 @@ namespace CloudSkyLite.Editor
             if (!HasSearch) foldPrimaryClouds = open;
 
             DrawFloatProp("_CloudCoverage", CloudSkyLiteLoc.Tr("总云量 (0~10)", "総雲量 (0~10)", "Cloud Coverage"), 0f, 10f, 3.8f);
+            DrawToggleProp("_CloudSkyExplicitPrecip", CloudSkyLiteLoc.Tr("独立设置雨雪量", "雨雪量を個別指定", "Use Explicit Rain and Snow"), false);
+            if (targetMaterial.HasProperty("_CloudSkyExplicitPrecip") && targetMaterial.GetFloat("_CloudSkyExplicitPrecip") > 0.5f)
+            {
+                DrawFloatProp("_CloudSkyRain", CloudSkyLiteLoc.Tr("雨量", "雨量", "Rain Intensity"), 0f, 1f, 0f);
+                DrawFloatProp("_CloudSkySnow", CloudSkyLiteLoc.Tr("雪量", "降雪量", "Snow Intensity"), 0f, 1f, 0f);
+            }
             DrawIntProp("_CloudSteps", CloudSkyLiteLoc.Tr("壳层采样步数", "サンプルステップ数", "2.5D Shell Steps"), 8, 32, 20);
             DrawFloatProp("_CloudBase", CloudSkyLiteLoc.Tr("云底高度 (m)", "雲底高度 (m)", "Cloud Base (m)"), 350f, 5000f, 680f);
             DrawFloatProp("_CloudThickness", CloudSkyLiteLoc.Tr("云层厚度 (m)", "雲層の厚さ (m)", "Cloud Thickness (m)"), 300f, 3000f, 1080f);

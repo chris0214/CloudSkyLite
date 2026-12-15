@@ -33,6 +33,9 @@ Shader "CloudSkyLite/BIRP/Physical 2.5D Sky"
         [NoScaleOffset] _Cloud25DDetailTex ("2D Cloud Detail (RGBA)", 2D) = "gray" {}
         [NoScaleOffset] _Cloud25DProfileTex ("2D Cloud Height Profile LUT", 2D) = "white" {}
         _CloudCoverage ("Cloud Coverage (0 Clear .. 10 Overcast)", Range(0, 10)) = 3.8
+        [ToggleUI] _CloudSkyExplicitPrecip ("Use Explicit Rain and Snow", Float) = 0
+        _CloudSkyRain ("Rain Intensity", Range(0, 1)) = 0
+        _CloudSkySnow ("Snow Intensity", Range(0, 1)) = 0
         _CloudBase ("Cloud Base Altitude (m)", Range(350, 6000)) = 680
         _CloudThickness ("Cloud Thickness (m)", Range(300, 3500)) = 1080
         _CloudScale ("Cloud Macro Scale (m)", Range(3000, 40000)) = 12000

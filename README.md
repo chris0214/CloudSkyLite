@@ -1,4 +1,13 @@
-# CloudSkyLite v1.0.0
+# CloudSkyLite v1.0.1
+
+**[v1.0.1 · 独立设置雨量和雪量](https://github.com/chris0214/CloudSkyLite/releases/tag/v1.0.1)**
+
+在 CloudSkyLite Studio 的主云层开启「独立设置雨雪量」，即可在实时天空材质上分别调节雨量和雪量。
+
+保留旧材质的天气行为。使用静态烘焙天空时，雨雪控制器无法从天空实时读取这两个数值。
+
+由龙娘ChatGPT6.3Astra 协助DEBUG~爱你喵
+
 
 > **[CloudSky](https://github.com/chris0214/CloudSky) 的 2.5D 轻量化地面视角分支** —— 专为 VRChat 世界打造的物理光谱大气、2.5D 真三维翻页雕刻云、24h 日夜交替、`M` 键可缩放手绘云图、地面动态云影与 Quest 静态 HDR 烘焙系统。
 
@@ -18,7 +27,7 @@
 
 ## 为什么选择 CloudSkyLite（轻量化规格）
 
-| 指标 | CloudSkyLite v1.0.0 |
+| 指标 | CloudSkyLite v1.0.1 |
 | :--- | :--- |
 | 适用管线 | Unity `2022.3.22f1` · Built-in Render Pipeline (BIRP) · **Linear 线性色彩空间** |
 | 运行时 C# 脚本 | **`0`**（所有 `.cs` 仅位于 `Editor/`，100% VRChat SDK3 原生上传，无 Udon 依赖） |
@@ -31,7 +40,7 @@
 
 ## 快速使用教程
 
-1. 使用 Unity `2022.3.22f1`（BIRP · 推荐 Linear 线性空间）打开你的 VRChat 世界工程，从 **Releases** 导入 `CloudSkyLite-BIRP-PC-v1.0.0.unitypackage`，或直接将本仓库的 `Assets/CloudSkyLite` 文件夹复制到工程的 `Assets/` 目录下。
+1. 使用 Unity `2022.3.22f1`（BIRP · 推荐 Linear 线性空间）打开你的 VRChat 世界工程，从 **Releases** 导入 `CloudSkyLite-BIRP-PC-v1.0.1.unitypackage`，或直接将本仓库的 `Assets/CloudSkyLite` 文件夹复制到工程的 `Assets/` 目录下。
 2. 点击顶部菜单 **`Tools -> CloudSkyLite -> CloudSkyLite Studio`**。
 3. 在圆角深色工作台中一键切换 **中 / 日 / EN** 语言与 **6 套核心视觉预设**（晴朗蓝天 / 晴空积云 / 绯红晚霞 / 清澈蓝调 / 极光星夜 / 雨后双虹）：
    - **24h 实时预览**：拖动常驻双主控条中的 **时刻 / 总云量** 或点击右侧 `▶`（快捷键 `Ctrl+Alt+P`），免进 Play 模式即可在 Scene 窗口实时预览昼夜与云层流动；

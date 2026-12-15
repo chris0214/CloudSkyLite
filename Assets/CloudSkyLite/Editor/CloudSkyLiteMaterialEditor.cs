@@ -104,6 +104,12 @@ namespace CloudSkyLite.Editor
                 CloudSkyLiteGuiStyle.AccentSky, ref foldClouds))
             {
                 DrawProp(materialEditor, properties, "_CloudCoverage", CloudSkyLiteLoc.Tr("总云量 (0~10)", "総雲量 (0~10)", "Cloud Coverage (0..10)"));
+                DrawProp(materialEditor, properties, "_CloudSkyExplicitPrecip", CloudSkyLiteLoc.Tr("独立设置雨雪量", "雨雪量を個別指定", "Use Explicit Rain and Snow"));
+                if (mat.HasProperty("_CloudSkyExplicitPrecip") && mat.GetFloat("_CloudSkyExplicitPrecip") > 0.5f)
+                {
+                    DrawProp(materialEditor, properties, "_CloudSkyRain", CloudSkyLiteLoc.Tr("雨量", "雨量", "Rain Intensity"));
+                    DrawProp(materialEditor, properties, "_CloudSkySnow", CloudSkyLiteLoc.Tr("雪量", "降雪量", "Snow Intensity"));
+                }
                 DrawProp(materialEditor, properties, "_CloudSteps", CloudSkyLiteLoc.Tr("壳层步数", "サンプルステップ数", "2.5D Shell Steps"));
                 DrawProp(materialEditor, properties, "_CloudBase", CloudSkyLiteLoc.Tr("云底高度 (m)", "雲底高度 (m)", "Cloud Base (m)"));
                 DrawProp(materialEditor, properties, "_CloudThickness", CloudSkyLiteLoc.Tr("云层厚度 (m)", "雲層の厚さ (m)", "Cloud Thickness (m)"));
